@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- DEDICA:META -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Corazón Galáctico❤️</title>
+<meta name="description" content="Un corazón de partículas flotando en el centro de una galaxia 3D interactiva, rodeado de frases de amor en órbita.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%96%3C/text%3E%3C/svg%3E">
+<!-- DEDICA:PRELOAD -->
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: var(--font-display);
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #start-screen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at center, #3a001e 0%, #000000 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 3000;
+    color: #ff99cc;
+    font-size: clamp(1.4rem, 4.5vw, 2.2rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.85s ease;
+    text-shadow: 0 0 15px #ff3399;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+  #start-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pulse-text {
+    animation: pulse 1.5s infinite alternate;
+    letter-spacing: 0.5px;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.82; }
+    100% { transform: scale(1.08); opacity: 1; }
+  }
+  .start-heart {
+    margin-top: 18px;
+    font-size: 3.4rem;
+    animation: startHeartBeat 1.1s ease-in-out infinite;
+  }
+  @keyframes startHeartBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+  }
+  @media (max-width: 480px) {
+    .start-heart { font-size: 2.6rem; margin-top: 12px; }
+  }
+
+  #top-title {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 0;
+    width: 100%;
+    text-align: center;
+    z-index: 1500;
+    pointer-events: none;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.65rem, 5vw, 2.6rem);
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #ff66cc, #ff0077, #ff99ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 0, 153, 0.6));
+    animation: titlePulse 1.6s ease-in-out infinite;
+    padding: 0 12px;
+  }
+  @keyframes titlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  #love-letter-btn {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: max(20px, env(safe-area-inset-right));
+    z-index: 1800;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, #7a004d, #ff3399);
+    box-shadow: 0 0 18px rgba(255, 51, 153, 0.6), 0 4px 14px rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    animation: letterBtnBeat 1.8s ease-in-out infinite;
+    transition: transform 0.25s ease;
+  }
+  #love-letter-btn:hover { transform: scale(1.08); }
+  @keyframes letterBtnBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+
+  #love-letter-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 0, 8, 0.88);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    padding: 24px;
+  }
+  #love-letter-overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #love-letter-card {
+    max-width: 620px;
+    width: 100%;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, rgba(58, 0, 30, 0.96), rgba(10, 0, 14, 0.98));
+    border: 1px solid rgba(255, 51, 153, 0.35);
+    border-radius: 22px;
+    padding: 40px 32px;
+    box-shadow: 0 0 40px rgba(255, 51, 153, 0.3);
+    color: #ffd9ec;
+    font-family: var(--font-display);
+    transform: translateY(18px) scale(0.96);
+    transition: transform 0.4s ease;
+    position: relative;
+    user-select: text;
+  }
+  #love-letter-overlay.visible #love-letter-card {
+    transform: translateY(0) scale(1);
+  }
+  #love-letter-card h2 {
+    text-align: center;
+    margin: 0 0 22px;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #ffd9ec;
+    text-shadow: 0 0 10px #ff0077, 0 0 18px #ff3399;
+  }
+  #love-letter-card p {
+    line-height: 1.75;
+    font-size: 1.1rem;
+    margin: 0 0 16px;
+    text-shadow: 0 0 8px rgba(255, 0, 119, 0.2);
+  }
+  #love-letter-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: #ff99cc;
+    font-size: 1.35rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+  }
+  #love-letter-close:hover { color: #fff; }
+
+  #fallback-msg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    background: #12000a;
+    color: #ffd9ec;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 480px) {
+    #love-letter-btn { width: 52px; height: 52px; font-size: 1.3rem; bottom: 18px; right: 18px; }
+    #love-letter-card { padding: 30px 22px; border-radius: 18px; }
+    #love-letter-card h2 { font-size: 1.5rem; }
+    #love-letter-card p { font-size: 1rem; }
+  }
+</style>
+<meta name="dedica-origin" content="corazon-galactico@1.2.0:a32cb154bcdf">
+</head>
+<body>
+
+<div id="start-screen" role="button" tabindex="0" aria-label="Iniciar experiencia">
+  <div class="pulse-text" id="tap-text">Toca para iniciar</div>
+  <div class="start-heart" aria-hidden="true">❤️</div>
+</div>
+
+<div id="top-title">TE AMO ❤️</div>
+
+<button id="love-letter-btn" aria-label="Leer mensaje">💌</button>
+
+<div id="love-letter-overlay" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+  <div id="love-letter-card">
+    <button id="love-letter-close" aria-label="Cerrar mensaje">✕</button>
+    <h2 id="letter-title">Para ti 💗</h2>
+    <div id="love-letter-body"></div>
+  </div>
+</div>
+
+<div id="fallback-msg">
+  <div>
+    <h2>No se pudo cargar la escena 3D</h2>
+    <p>Asegúrate de tener habilitado WebGL o conexión a internet para cargar Three.js.</p>
+  </div>
+</div>
+
+<canvas id="c"></canvas>
+<audio id="audio" loop preload="auto"></audio>
+
+<script>
+(function loadThreeWithFallback() {
+  const THREE_CDNS = [
+    "https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js",
+    "https://unpkg.com/three@0.148.0/build/three.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.148.0/three.min.js"
+  ];
+
+  function injectNext(index) {
+    if (window.THREE) {
+      initExperience();
+      return;
+    }
+    if (index >= THREE_CDNS.length) {
+      const fb = document.getElementById("fallback-msg");
+      if (fb) fb.style.display = "flex";
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = THREE_CDNS[index];
+    script.async = false;
+    script.onload = () => {
+      if (window.THREE) initExperience();
+      else injectNext(index + 1);
+    };
+    script.onerror = () => injectNext(index + 1);
+    document.head.appendChild(script);
+  }
+
+  window.__startThreeLoader = () => injectNext(0);
+})();
+</script>
+
+<!-- DEDICA:CONFIG -->
+<script>
+  // Convención de archivos en la carpeta "assets/":
+  // - Música principal: assets/sound.mp3 (o .ogg, .wav, .m4a)
+  // - Música al abrir carta (opcional): assets/mensaje.mp3 (o .ogg, .wav, .m4a)
+  // - Imágenes: assets/img1.webp, assets/img2.jpg, assets/img3.png ... (hasta img20 en cualquiera de esos formatos)
+  const ASSET_FOLDER = "assets";
+  const AUDIO_CANDIDATES = [
+    `${ASSET_FOLDER}/sound.mp3`,
+    `${ASSET_FOLDER}/sound.ogg`,
+    `${ASSET_FOLDER}/sound.wav`,
+    `${ASSET_FOLDER}/sound.m4a`
+  ];
+  const LETTER_AUDIO_CANDIDATES = [
+    `${ASSET_FOLDER}/mensaje.mp3`,
+    `${ASSET_FOLDER}/mensaje.ogg`,
+    `${ASSET_FOLDER}/mensaje.wav`,
+    `${ASSET_FOLDER}/mensaje.m4a`
+  ];
+  const IMAGE_EXTENSIONS = ["webp", "jpg", "jpeg", "png"];
+  const MAX_AUTO_IMAGES = 20;
+
+  const DEFAULTS = {
+    tapTexto: "Toca para iniciar",
+    titulo: "TE AMO ❤️",
+    frases: [
+      "Eres mi lugar favorito 🏡", "Contigo todo es mejor ✨", "Mi felicidad tiene tu nombre 💖",
+      "Amor sin límites ♾️", "Hasta las estrellas y más allá 🌠", "Un universo juntos 🌌",
+      "Tú y yo contra el mundo 🌍", "Magia en cada instante 🪄", "Mi presente y mi futuro ⏳",
+      "Mi refugio perfecto 🕊️", "Cada día te elijo a ti 📅", "Conexión del alma 🔗",
+      "Mi sueño hecho realidad 🌙", "Para siempre 💍", "Mi razón de ser 🌟", "Eres todo 🌹",
+      "Mi otra mitad 🧩", "Brillas más que cualquier estrella ⭐",
+      "Mi corazón te pertenece ❤️", "Para toda la eternidad 🪐",
+      "Mi persona favorita 💫", "Contigo el tiempo vuela ⏰", "Eres mi paz 🕊️",
+      "Amarte es fácil 💗", "Mi lugar seguro 🏠", "Siempre tú, siempre yo 🔁",
+      "Mi mejor decisión 🎯", "Juntos somos invencibles 🛡️", "Tu sonrisa, mi debilidad 😊",
+      "Mi calma en la tormenta ⛈️", "El amor de mi vida 💞", "Mi antes y mi después ⏳",
+      "Gracias por existir 🙏", "Donde tú estés, ahí quiero estar 📍", "Mi constante en el caos 🌀"
+    ],
+    fotos: [],
+    musica: "",
+    cartaTitulo: "Para ti 💗",
+    mensaje: "Hice este corazón para que floten en una galaxia solo nuestra, con cada frase que sientes de mí dando vueltas a tu alrededor.\n\nQuise que fuera tan grande como lo que siento: un universo entero, latiendo, solo para ti.\n\nTe amo, hoy y siempre.",
+    musicaMensaje: ""
+  };
+
+  const CONFIG_FIELDS = (window.DEDICA && window.DEDICA.merge)
+    ? window.DEDICA.merge(DEFAULTS, window.DEDICA.config)
+    : Object.assign({}, DEFAULTS, window.DEDICA_CONFIG || {});
+
+  document.getElementById("tap-text").textContent = CONFIG_FIELDS.tapTexto || DEFAULTS.tapTexto;
+  document.getElementById("top-title").textContent = CONFIG_FIELDS.titulo || DEFAULTS.titulo;
+  document.getElementById("letter-title").textContent = CONFIG_FIELDS.cartaTitulo || DEFAULTS.cartaTitulo;
+
+  const letterBody = document.getElementById("love-letter-body");
+  (CONFIG_FIELDS.mensaje || DEFAULTS.mensaje).split(/\n\s*\n/).forEach((paragraph) => {
+    const p = document.createElement("p");
+    p.textContent = String(paragraph ?? "");
+    letterBody.appendChild(p);
+  });
+
+  const letterBtn = document.getElementById("love-letter-btn");
+  const letterOverlay = document.getElementById("love-letter-overlay");
+  const letterClose = document.getElementById("love-letter-close");
+
+  let sharedAudioCtx = null;
+  function getAudioContext() {
+    if (!sharedAudioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) sharedAudioCtx = new Ctx();
+    }
+    if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function reproducirCampanita() {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t0 = ctx.currentTime;
+      [783.99, 987.77, 1174.66].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.09, t0 + i * 0.08 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.08 + 0.9);
+        o.connect(g).connect(ctx.destination);
+        o.start(t0 + i * 0.08);
+        o.stop(t0 + i * 0.08 + 0.95);
+      });
+    } catch (e) {}
+  }
+
+  function resolveFirstAudio(urls, callback) {
+    const list = urls.filter(Boolean);
+    if (!list.length) {
+      callback(null);
+      return;
+    }
+    let idx = 0;
+    function tryNext() {
+      if (idx >= list.length) {
+        callback(null);
+        return;
+      }
+      const candidate = list[idx++];
+      const probe = new Audio();
+      probe.preload = "metadata";
+      let done = false;
+      const finish = (found) => {
+        if (done) return;
+        done = true;
+        probe.oncanplaythrough = null;
+        probe.onloadedmetadata = null;
+        probe.onerror = null;
+        if (found) callback(candidate);
+        else tryNext();
+      };
+      probe.oncanplaythrough = () => finish(true);
+      probe.onloadedmetadata = () => finish(true);
+      probe.onerror = () => finish(false);
+      probe.src = candidate;
+      probe.load();
+    }
+    tryNext();
+  }
+
+  let resolvedMainAudio = null;
+  let resolvedLetterAudio = null;
+  let letterAudioElement = null;
+
+  resolveFirstAudio(
+    [CONFIG_FIELDS.musica, ...AUDIO_CANDIDATES],
+    (found) => {
+      resolvedMainAudio = found;
+      if (found) {
+        document.getElementById("audio").src = found;
+        document.getElementById("audio").load();
+      }
+    }
+  );
+
+  resolveFirstAudio(
+    [CONFIG_FIELDS.musicaMensaje, ...LETTER_AUDIO_CANDIDATES],
+    (found) => {
+      resolvedLetterAudio = found;
+      if (found) {
+        letterAudioElement = new Audio(found);
+        letterAudioElement.volume = 0.85;
+      }
+    }
+  );
+
+  function openLetter() {
+    letterOverlay.classList.add("visible");
+    if (letterAudioElement && resolvedLetterAudio) {
+      letterAudioElement.currentTime = 0;
+      letterAudioElement.play().catch(() => reproducirCampanita());
+    } else {
+      reproducirCampanita();
+    }
+  }
+
+  function closeLetter() {
+    letterOverlay.classList.remove("visible");
+  }
+
+  letterBtn.addEventListener("click", openLetter);
+  letterClose.addEventListener("click", closeLetter);
+  letterOverlay.addEventListener("click", (e) => {
+    if (e.target === letterOverlay) closeLetter();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLetter();
+  });
+
+  let ambientStarted = false;
+  function startFallbackAmbient() {
+    if (ambientStarted) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      ambientStarted = true;
+      const master = ctx.createGain();
+      master.gain.value = 0.045;
+      master.connect(ctx.destination);
+
+      const notes = [261.63, 329.63, 392.00, 493.88];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const noteGain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.value = freq;
+
+        lfo.type = "sine";
+        lfo.frequency.value = 0.08 + idx * 0.03;
+        lfoGain.gain.value = 1.4;
+
+        noteGain.gain.value = 0.25 / notes.length;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.connect(noteGain);
+        noteGain.connect(master);
+
+        osc.start();
+        lfo.start();
+      });
+    } catch (e) {}
+  }
+
+  const startScreen = document.getElementById("start-screen");
+  const audio = document.getElementById("audio");
+
+  let experienceStarted = false;
+  function unlockAudioAndStart() {
+    if (experienceStarted) return;
+    experienceStarted = true;
+    startScreen.classList.add("hidden");
+
+    const srcToPlay = resolvedMainAudio || (CONFIG_FIELDS.musica || "").trim();
+    if (srcToPlay) {
+      if (audio.src !== srcToPlay) audio.src = srcToPlay;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => startFallbackAmbient());
+      }
+    } else {
+      startFallbackAmbient();
+    }
+  }
+
+  startScreen.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    unlockAudioAndStart();
+  }, { passive: false });
+  startScreen.addEventListener("click", unlockAudioAndStart);
+  startScreen.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      unlockAudioAndStart();
+    }
+  });
+
+  // Descubre automáticamente qué imágenes existen en assets/img1..img20
+  function checkImageExists(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(url);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  async function discoverFolderImages() {
+    if (Array.isArray(CONFIG_FIELDS.fotos) && CONFIG_FIELDS.fotos.length > 0) {
+      return CONFIG_FIELDS.fotos.filter(Boolean);
+    }
+
+    const candidates = [];
+    for (let i = 1; i <= MAX_AUTO_IMAGES; i++) {
+      for (const ext of IMAGE_EXTENSIONS) {
+        candidates.push(`${ASSET_FOLDER}/img${i}.${ext}`);
+      }
+    }
+
+    const results = await Promise.all(candidates.map(checkImageExists));
+    // Conserva solo una extensión por número imgN para no duplicar la misma foto
+    const bySlot = new Map();
+    results.filter(Boolean).forEach((url) => {
+      const match = url.match(/img(\d+)\.[^.]+$/i);
+      const key = match ? match[1] : url;
+      if (!bySlot.has(key)) bySlot.set(key, url);
+    });
+
+    return Array.from(bySlot.values());
+  }
+
+  window.__discoveredPhotosPromise = discoverFolderImages();
+  window.__startThreeLoader();
+
+  function initExperience() {
+    const THREE = window.THREE;
+    const isMobile = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || window.innerWidth <= 820;
+
+    function getViewportSize() {
+      const vv = window.visualViewport;
+      return {
+        w: vv ? Math.round(vv.width) : window.innerWidth,
+        h: vv ? Math.round(vv.height) : window.innerHeight
+      };
+    }
+
+    const canvas = document.getElementById("c");
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: "high-performance" });
+    } catch (err) {
+      document.getElementById("fallback-msg").style.display = "flex";
+      return;
+    }
+
+    const vp0 = getViewportSize();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(vp0.w, vp0.h);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, vp0.w / Math.max(1, vp0.h), 0.1, 5000);
+
+    let targetDist = 400;
+    let currentDist = 400;
+    let rotX = 0.2;
+    let rotY = 0;
+
+    function makeNebulaTexture(size = 1024) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#050008";
+      ctx.fillRect(0, 0, size, size);
+      const blobs = [
+        { x: 0.3, y: 0.35, r: 0.55, c1: "rgba(120,0,70,0.55)" },
+        { x: 0.7, y: 0.6, r: 0.5, c1: "rgba(60,0,90,0.5)" },
+        { x: 0.5, y: 0.5, r: 0.7, c1: "rgba(40,0,30,0.4)" }
+      ];
+      blobs.forEach((b) => {
+        const grad = ctx.createRadialGradient(size * b.x, size * b.y, 0, size * b.x, size * b.y, size * b.r);
+        grad.addColorStop(0, b.c1);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+      });
+      for (let i = 0; i < 300; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`;
+        const s = Math.random() * 1.4;
+        ctx.fillRect(Math.random() * size, Math.random() * size, s, s);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+    scene.background = makeNebulaTexture();
+
+    function makeDotTexture() {
+      const size = 64;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      grad.addColorStop(0.0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.55, "rgba(255,255,255,1)");
+      grad.addColorStop(0.85, "rgba(255,255,255,0.55)");
+      grad.addColorStop(1.0, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
+    }
+    const dotTexture = makeDotTexture();
+
+    (function makeStars(count = isMobile ? 1400 : 2200, spread = 3000) {
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = spread * (0.3 + Math.random() * 0.7);
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        pos[i * 3 + 0] = r * Math.sin(ph) * Math.cos(th);
+        pos[i * 3 + 1] = r * Math.cos(ph);
+        pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+      }
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+        size: 2.2,
+        sizeAttenuation: false,
+        map: dotTexture,
+        transparent: true,
+        alphaTest: 0.01,
+        depthWrite: false,
+        opacity: 0.9,
+        color: 0xffe6f2
+      })));
+    })();
+
+    function heartCurve(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      return { x, y };
+    }
+
+    const HEART_SCALE = 3.2;
+    const HEART_THICKNESS = 3.4;
+    const HEART_DEPTH = 8.5;
+    const HEART_Y_OFFSET = 6;
+
+    const heartPoints = [];
+    const HEART_COUNT = isMobile ? 4400 : 5800;
+    for (let i = 0; i < HEART_COUNT; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const p0 = heartCurve(t);
+      const p1 = heartCurve(t + 0.001);
+      const tx = p1.x - p0.x, ty = p1.y - p0.y;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tLen, ny = tx / tLen;
+      const offset = (Math.random() - 0.5) * HEART_THICKNESS;
+
+      const rawX = p0.x + nx * offset;
+      const rawY = p0.y + ny * offset + HEART_Y_OFFSET;
+
+      heartPoints.push(new THREE.Vector3(
+        rawX * HEART_SCALE,
+        rawY * HEART_SCALE,
+        (Math.random() - 0.5) * HEART_DEPTH
+      ));
+    }
+    const heartGeom = new THREE.BufferGeometry().setFromPoints(heartPoints);
+    const heartMat = new THREE.PointsMaterial({
+      color: 0xff3399,
+      size: 1.2,
+      map: dotTexture,
+      transparent: true,
+      alphaTest: 0.01,
+      depthWrite: false,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+    const heart = new THREE.Points(heartGeom, heartMat);
+    scene.add(heart);
+
+    const spiralPoints = [];
+    const arms = 4;
+    const SPIRAL_COUNT = isMobile ? 3400 : 5200;
+    for (let i = 0; i < SPIRAL_COUNT; i++) {
+      const r = Math.random() * 250;
+      const armIndex = Math.floor(Math.random() * arms);
+      const theta = (armIndex * Math.PI * 2 / arms) + (r * 0.02) + (Math.random() * 0.4 - 0.2);
+      const sx = Math.cos(theta) * r;
+      const sz = Math.sin(theta) * r;
+      const sy = -35 - (r * 0.4) + (Math.random() * 8 - 4);
+      spiralPoints.push(new THREE.Vector3(sx, sy, sz));
+    }
+    const spiralGeom = new THREE.BufferGeometry().setFromPoints(spiralPoints);
+    const spiralMat = new THREE.PointsMaterial({
+      color: 0xff3399,
+      size: 1.2,
+      map: dotTexture,
+      transparent: true,
+      alphaTest: 0.01,
+      depthWrite: false,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+    const spiral = new THREE.Points(spiralGeom, spiralMat);
+    scene.add(spiral);
+
+    const DUST_INNER_R = isMobile ? 170 : 150;
+    const DUST_OUTER_R = isMobile ? 430 : 380;
+    const dustPoints = [];
+    const DUST_COUNT = isMobile ? 7000 : 14000;
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const r = DUST_INNER_R + Math.random() * (DUST_OUTER_R - DUST_INNER_R);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      dustPoints.push(new THREE.Vector3(
+        r * Math.sin(phi) * Math.cos(theta),
+        r * Math.cos(phi),
+        r * Math.sin(phi) * Math.sin(theta)
+      ));
+    }
+    const dustGeom = new THREE.BufferGeometry().setFromPoints(dustPoints);
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xffc2e6,
+      size: 1.0,
+      map: dotTexture,
+      transparent: true,
+      alphaTest: 0.01,
+      depthWrite: false,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending
+    });
+    const dust = new THREE.Points(dustGeom, dustMat);
+    scene.add(dust);
+
+    function makeGlow(size = 768, c1 = "255,51,153", c2 = "255,102,204") {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(size / 2, size / 2, size * 0.05, size / 2, size / 2, size * 0.5);
+      grad.addColorStop(0, "rgba(" + c1 + ",0.7)");
+      grad.addColorStop(0.5, "rgba(" + c2 + ",0.2)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
+    }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlow(),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    glow.scale.set(450, 450, 1);
+    scene.add(glow);
+
+    function ringTexture(size = 768) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      g.translate(size / 2, size / 2);
+      const r1 = size * 0.35, r2 = size * 0.48;
+      const grd = g.createRadialGradient(0, 0, r1 * 0.6, 0, 0, r2);
+      grd.addColorStop(0.0, "rgba(255,200,255,1)");
+      grd.addColorStop(0.3, "rgba(255,102,204,1)");
+      grd.addColorStop(0.7, "rgba(204,0,153,0.8)");
+      grd.addColorStop(1.0, "rgba(0,0,0,0)");
+      g.fillStyle = grd;
+      g.beginPath();
+      g.arc(0, 0, r2, 0, Math.PI * 2);
+      g.arc(0, 0, r1, 0, Math.PI * 2, true);
+      g.closePath();
+      g.fill();
+      return new THREE.CanvasTexture(c);
+    }
+    const ring1 = new THREE.Mesh(
+      new THREE.RingGeometry(80, 115, 128),
+      new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, side: THREE.DoubleSide, opacity: 0.32, blending: THREE.AdditiveBlending })
+    );
+    const ring2 = new THREE.Mesh(
+      new THREE.RingGeometry(125, 155, 128),
+      new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, side: THREE.DoubleSide, opacity: 0.2, blending: THREE.AdditiveBlending })
+    );
+    ring1.rotation.x = ring2.rotation.x = Math.PI / 2;
+    scene.add(ring1);
+    scene.add(ring2);
+
+    const baseWords = (Array.isArray(CONFIG_FIELDS.frases) && CONFIG_FIELDS.frases.length)
+      ? CONFIG_FIELDS.frases
+      : DEFAULTS.frases;
+
+    const TARGET_PHRASE_COUNT = isMobile ? 105 : 175;
+    const WORDS = [];
+    while (WORDS.length < TARGET_PHRASE_COUNT) WORDS.push(...baseWords);
+    if (baseWords.length <= TARGET_PHRASE_COUNT) WORDS.length = TARGET_PHRASE_COUNT;
+
+    function makeTextTexture(text, color) {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      let fontSize = 50;
+      ctx.font = `700 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+      while (ctx.measureText(text).width > c.width - 50 && fontSize > 26) {
+        fontSize -= 2;
+        ctx.font = `700 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 25;
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const COLORS = ["#ff66cc", "#cc66ff", "#ff99cc", "#ff3399", "#ff66a3", "#ffa0f8", "#e0a7ff", "#ff4488", "#ff99ff"];
+    const textGroup = new THREE.Group();
+    scene.add(textGroup);
+
+    const PHRASE_SCALE_X = isMobile ? 147 : 98;
+    const PHRASE_SCALE_Y = isMobile ? 18.375 : 12.25;
+
+    function buildPhraseSprites() {
+      for (let i = 0; i < WORDS.length; i++) {
+        const tex = makeTextTexture(WORDS[i], COLORS[i % COLORS.length]);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(PHRASE_SCALE_X, PHRASE_SCALE_Y, 1);
+        const phi = Math.acos(2 * Math.random() - 1);
+        const theta = Math.random() * Math.PI * 2;
+        const r = DUST_INNER_R + Math.random() * (DUST_OUTER_R - DUST_INNER_R - 30);
+        sp.position.set(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi),
+          r * Math.sin(phi) * Math.sin(theta)
+        );
+        sp.userData = { phi, theta, radius: r, speed: 0.001 + Math.random() * 0.001 };
+        textGroup.add(sp);
+      }
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(buildPhraseSprites);
+    } else {
+      buildPhraseSprites();
+    }
+
+    function makeFallbackPhotoTexture(index) {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 380;
+      const ctx = c.getContext("2d");
+      const palettes = [
+        ["#590036", "#ff3399"],
+        ["#3b0054", "#ff66cc"],
+        ["#660029", "#ff99cc"]
+      ];
+      const [bg1, bg2] = palettes[index % palettes.length];
+      const grad = ctx.createLinearGradient(0, 0, 320, 380);
+      grad.addColorStop(0, bg1);
+      grad.addColorStop(1, "#12000a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 320, 380);
+
+      ctx.strokeStyle = bg2;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(14, 14, 292, 352);
+
+      ctx.fillStyle = "#ffd9ec";
+      ctx.font = "bold 96px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("💖", 160, 175);
+
+      ctx.font = "600 24px Georgia, serif";
+      ctx.fillText("Nuestro Espacio", 160, 290);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const photoLoader = new THREE.TextureLoader();
+    const photoGroup = new THREE.Group();
+    scene.add(photoGroup);
+    const photoBaseSize = isMobile ? 75 : 46;
+
+    function addPhotoSprite(tex, phi, theta, r, speed) {
+      const iw = (tex.image && tex.image.width) || 320;
+      const ih = (tex.image && tex.image.height) || 380;
+      const ratio = iw / ih;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.94 });
+      const sp = new THREE.Sprite(mat);
+      if (ratio >= 1) sp.scale.set(photoBaseSize, photoBaseSize / ratio, 1);
+      else sp.scale.set(photoBaseSize * ratio, photoBaseSize, 1);
+      sp.position.set(
+        r * Math.sin(phi) * Math.cos(theta),
+        r * Math.cos(phi),
+        r * Math.sin(phi) * Math.sin(theta)
+      );
+      sp.userData = { phi, theta, radius: r, speed };
+      photoGroup.add(sp);
+    }
+
+    window.__discoveredPhotosPromise.then((foundPhotos) => {
+      const photoSources = (Array.isArray(foundPhotos) && foundPhotos.length > 0)
+        ? foundPhotos
+        : ["__FALLBACK_0__", "__FALLBACK_1__", "__FALLBACK_2__"];
+
+      const TARGET_PHOTO_COUNT = isMobile ? 15 : 24;
+      const PHOTO_INSTANCES = [];
+      while (PHOTO_INSTANCES.length < TARGET_PHOTO_COUNT) PHOTO_INSTANCES.push(...photoSources);
+      if (photoSources.length <= TARGET_PHOTO_COUNT) PHOTO_INSTANCES.length = TARGET_PHOTO_COUNT;
+
+      PHOTO_INSTANCES.forEach((path, idx) => {
+        const phi = Math.acos(2 * Math.random() - 1);
+        const theta = Math.random() * Math.PI * 2;
+        const r = DUST_INNER_R + Math.random() * (DUST_OUTER_R - DUST_INNER_R - 30);
+        const speed = 0.0007 + Math.random() * 0.0009;
+
+        if (path.startsWith("__FALLBACK_")) {
+          addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, r, speed);
+          return;
+        }
+
+        photoLoader.load(
+          path,
+          (tex) => addPhotoSprite(tex, phi, theta, r, speed),
+          undefined,
+          () => addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, r, speed)
+        );
+      });
+    });
+
+    // Controles de cámara
+    let isPointerDown = false;
+    let startX = 0, startY = 0;
+    let targetRotX = 0.2, targetRotY = 0;
+    let velX = 0, velY = 0;
+
+    function onDown(e) {
+      isPointerDown = true;
+      velX = 0;
+      velY = 0;
+      const t = e.touches ? e.touches[0] : e;
+      startX = t.clientX;
+      startY = t.clientY;
+    }
+
+    function onMove(e) {
+      if (!isPointerDown) return;
+      if (e.touches && e.touches.length > 1) return;
+      const t = e.touches ? e.touches[0] : e;
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        const vw = getViewportSize().w || window.innerWidth || 1;
+        const vh = getViewportSize().h || window.innerHeight || 1;
+        const sensX = (Math.PI * 1.5) / vw;
+        const sensY = (Math.PI * 0.8) / vh;
+
+        velY = -dx * sensX;
+        velX = dy * sensY;
+
+        targetRotY += velY;
+        targetRotX = Math.max(-1.25, Math.min(1.25, targetRotX + velX));
+
+        startX = t.clientX;
+        startY = t.clientY;
+      }
+    }
+
+    function onUp() {
+      isPointerDown = false;
+    }
+
+    const dom = renderer.domElement;
+    dom.addEventListener("mousedown", onDown);
+    dom.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+
+    dom.addEventListener("touchstart", onDown, { passive: true });
+    dom.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", (e) => {
+      if (!e.touches || e.touches.length === 0) {
+        onUp();
+      } else {
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener("wheel", (e) => {
+      targetDist += e.deltaY * 0.25;
+      targetDist = Math.max(180, Math.min(1100, targetDist));
+    }, { passive: true });
+
+    let pinchDist = null;
+    function getPinchDist(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    window.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        pinchDist = getPinchDist(e.touches);
+        isPointerDown = false;
+      }
+    }, { passive: true });
+
+    window.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2) {
+        const newDist = getPinchDist(e.touches);
+        if (pinchDist !== null) {
+          const delta = pinchDist - newDist;
+          targetDist += delta * 0.85;
+          targetDist = Math.max(180, Math.min(1100, targetDist));
+        }
+        pinchDist = newDist;
+      } else if (pinchDist !== null) {
+        pinchDist = null;
+        if (e.touches.length === 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          isPointerDown = true;
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) pinchDist = null;
+    }, { passive: true });
+
+    function handleResize() {
+      const vp = getViewportSize();
+      const w = Math.max(1, vp.w);
+      const h = Math.max(1, vp.h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleResize);
+    }
+
+    let t = 0;
+    const INERTIA_DECAY = 0.88;
+
+    function tick() {
+      requestAnimationFrame(tick);
+      t += 0.01;
+
+      if (!isPointerDown) {
+        velX *= INERTIA_DECAY;
+        velY *= INERTIA_DECAY;
+        targetRotX = Math.max(-1.25, Math.min(1.25, targetRotX + velX));
+        targetRotY += velY;
+      }
+
+      rotX += (targetRotX - rotX) * 0.12;
+      rotY += (targetRotY - rotY) * 0.12;
+      currentDist += (targetDist - currentDist) * 0.1;
+
+      ring1.rotation.z += 0.002;
+      ring2.rotation.z -= 0.0015;
+      spiral.rotation.y -= 0.0045;
+      dust.rotation.y += 0.0006;
+
+      const glowScale = 450 * (1 + Math.sin(t * 0.4) * 0.03);
+      glow.scale.set(glowScale, glowScale, 1);
+
+      const beat = 1 + Math.pow(Math.abs(Math.sin(t * 1.4)), 6) * 0.07;
+      heart.scale.set(beat, beat, beat);
+      heart.rotation.y = Math.sin(t * 0.35) * 0.18;
+
+      for (let i = 0; i < textGroup.children.length; i++) {
+        const sp = textGroup.children[i];
+        const d = sp.userData;
+        d.theta += d.speed;
+        sp.position.set(
+          d.radius * Math.sin(d.phi) * Math.cos(d.theta),
+          d.radius * Math.cos(d.phi),
+          d.radius * Math.sin(d.phi) * Math.sin(d.theta)
+        );
+      }
+
+      for (let i = 0; i < photoGroup.children.length; i++) {
+        const sp = photoGroup.children[i];
+        const d = sp.userData;
+        d.theta += d.speed;
+        sp.position.set(
+          d.radius * Math.sin(d.phi) * Math.cos(d.theta),
+          d.radius * Math.cos(d.phi),
+          d.radius * Math.sin(d.phi) * Math.sin(d.theta)
+        );
+      }
+
+      const phiCam = Math.PI / 2 - rotX;
+      camera.position.x = currentDist * Math.sin(phiCam) * Math.sin(rotY);
+      camera.position.y = currentDist * Math.cos(phiCam);
+      camera.position.z = currentDist * Math.sin(phiCam) * Math.cos(rotY);
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    tick();
+  }
+</script>
+</body>
+</html>
