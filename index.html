@@ -929,13 +929,12 @@
       photoGroup.add(sp);
     }
 
-    // Distribución esférica uniforme (Fibonacci) para que todas las fotos queden repartidas
     function fibonacciSphereCoords(index, total) {
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
       const yNorm = 1 - ((index + 0.5) / Math.max(1, total)) * 2;
       const phi = Math.acos(Math.max(-1, Math.min(1, yNorm)));
       const theta = goldenAngle * index;
-      const layerFraction = (index % 3) / 2; // 3 capas radiales suaves
+      const layerFraction = (index % 3) / 2;
       const radius = DUST_INNER_R + 20 + layerFraction * (DUST_OUTER_R - DUST_INNER_R - 45);
       return { phi, theta, radius };
     }
@@ -952,7 +951,7 @@
         : minTarget;
 
       const densityFactor = totalInstances > 20 ? 0.82 : 1;
-      const photoBaseSize = (isMobile ? 68 : 44) * densityFactor;
+      const photoBaseSize = (isMobile ? 68 : 44) * densityFactor * 1.5;
 
       const PHOTO_INSTANCES = [];
       for (let i = 0; i < totalInstances; i++) {
@@ -1142,7 +1141,7 @@
         sp.position.set(
           d.radius * Math.sin(d.phi) * Math.cos(d.theta),
           d.radius * Math.cos(d.phi),
-          d.radius * Math.sin(d.phi) * Math.sin(d.theta)
+          d.radius * Math.sin(d.phi) * Math.sin(theta)
         );
       }
 
