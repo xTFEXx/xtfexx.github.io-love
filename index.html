@@ -258,9 +258,16 @@
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.148.0/three.min.js"
   ];
 
+  let started = false;
+  function runOnce() {
+    if (started) return;
+    started = true;
+    initExperience();
+  }
+
   function injectNext(index) {
     if (window.THREE) {
-      initExperience();
+      runOnce();
       return;
     }
     if (index >= THREE_CDNS.length) {
@@ -272,7 +279,7 @@
     script.src = THREE_CDNS[index];
     script.async = false;
     script.onload = () => {
-      if (window.THREE) initExperience();
+      if (window.THREE) runOnce();
       else injectNext(index + 1);
     };
     script.onerror = () => injectNext(index + 1);
@@ -939,7 +946,8 @@
       return { phi, theta, radius };
     }
 
-    window.__discoveredPhotosPromise.then((foundPhotos) => {
+    function populatePhotos(foundPhotos) {
+      photoGroup.clear();
       const hasCustomPhotos = Array.isArray(foundPhotos) && foundPhotos.length > 0;
       const photoSources = hasCustomPhotos
         ? foundPhotos.slice(0, MAX_AUTO_IMAGES)
@@ -953,28 +961,52 @@
       const densityFactor = totalInstances > 20 ? 0.82 : 1;
       const photoBaseSize = (isMobile ? 68 : 44) * densityFactor * 1.5;
 
-      const PHOTO_INSTANCES = [];
-      for (let i = 0; i < totalInstances; i++) {
-        PHOTO_INSTANCES.push(photoSources[i % photoSources.length]);
+      const textureCache = new Map();
+
+      function getTextureForPath(path, idx) {
+        if (textureCache.has(path)) return Promise.resolve(textureCache.get(path));
+        if (path.startsWith("__FALLBACK_")) {
+          const tex = makeFallbackPhotoTexture(idx);
+          textureCache.set(path, tex);
+          return Promise.resolve(tex);
+        }
+        return new Promise((resolve) => {
+          photoLoader.load(
+            path,
+            (tex) => {
+              textureCache.set(path, tex);
+              resolve(tex);
+            },
+            undefined,
+            () => {
+              const fb = makeFallbackPhotoTexture(idx);
+              textureCache.set(path, fb);
+              resolve(fb);
+            }
+          );
+        });
       }
 
-      PHOTO_INSTANCES.forEach((path, idx) => {
-        const { phi, theta, radius } = fibonacciSphereCoords(idx, totalInstances);
-        const speed = 0.00065 + (idx % 5) * 0.00018;
+      for (let i = 0; i < totalInstances; i++) {
+        const path = photoSources[i % photoSources.length];
+        const { phi, theta, radius } = fibonacciSphereCoords(i, totalInstances);
+        const speed = 0.00065 + (i % 5) * 0.00018;
 
-        if (path.startsWith("__FALLBACK_")) {
-          addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, radius, speed, photoBaseSize);
-          return;
+        getTextureForPath(path, i).then((tex) => {
+          addPhotoSprite(tex, phi, theta, radius, speed, photoBaseSize);
+        });
+      }
+    }
+
+    // Mostrar respaldos de inmediato y actualizar cuando termine el escaneo de assets/
+    populatePhotos(CONFIG_FIELDS.fotos);
+    if (window.__discoveredPhotosPromise) {
+      window.__discoveredPhotosPromise.then((foundPhotos) => {
+        if (Array.isArray(foundPhotos) && foundPhotos.length > 0) {
+          populatePhotos(foundPhotos);
         }
-
-        photoLoader.load(
-          path,
-          (tex) => addPhotoSprite(tex, phi, theta, radius, speed, photoBaseSize),
-          undefined,
-          () => addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, radius, speed, photoBaseSize)
-        );
       });
-    });
+    }
 
     // Controles de cámara
     let isPointerDown = false;
@@ -1141,7 +1173,7 @@
         sp.position.set(
           d.radius * Math.sin(d.phi) * Math.cos(d.theta),
           d.radius * Math.cos(d.phi),
-          d.radius * Math.sin(d.phi) * Math.sin(theta)
+          d.radius * Math.sin(d.phi) * Math.sin(d.theta)
         );
       }
 
