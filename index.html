@@ -285,10 +285,6 @@
 
 <!-- DEDICA:CONFIG -->
 <script>
-  // Convención de archivos en la carpeta "assets/":
-  // - Música principal: assets/sound.mp3 (o .ogg, .wav, .m4a)
-  // - Música al abrir carta (opcional): assets/mensaje.mp3 (o .ogg, .wav, .m4a)
-  // - Imágenes: assets/img1.webp, assets/img2.jpg, assets/img3.png ... (hasta img20 en cualquiera de esos formatos)
   const ASSET_FOLDER = "assets";
   const AUDIO_CANDIDATES = [
     `${ASSET_FOLDER}/sound.mp3`,
@@ -303,7 +299,7 @@
     `${ASSET_FOLDER}/mensaje.m4a`
   ];
   const IMAGE_EXTENSIONS = ["webp", "jpg", "jpeg", "png"];
-  const MAX_AUTO_IMAGES = 20;
+  const MAX_AUTO_IMAGES = 30;
 
   const DEFAULTS = {
     tapTexto: "Toca para iniciar",
@@ -418,27 +414,21 @@
   let resolvedLetterAudio = null;
   let letterAudioElement = null;
 
-  resolveFirstAudio(
-    [CONFIG_FIELDS.musica, ...AUDIO_CANDIDATES],
-    (found) => {
-      resolvedMainAudio = found;
-      if (found) {
-        document.getElementById("audio").src = found;
-        document.getElementById("audio").load();
-      }
+  resolveFirstAudio([CONFIG_FIELDS.musica, ...AUDIO_CANDIDATES], (found) => {
+    resolvedMainAudio = found;
+    if (found) {
+      document.getElementById("audio").src = found;
+      document.getElementById("audio").load();
     }
-  );
+  });
 
-  resolveFirstAudio(
-    [CONFIG_FIELDS.musicaMensaje, ...LETTER_AUDIO_CANDIDATES],
-    (found) => {
-      resolvedLetterAudio = found;
-      if (found) {
-        letterAudioElement = new Audio(found);
-        letterAudioElement.volume = 0.85;
-      }
+  resolveFirstAudio([CONFIG_FIELDS.musicaMensaje, ...LETTER_AUDIO_CANDIDATES], (found) => {
+    resolvedLetterAudio = found;
+    if (found) {
+      letterAudioElement = new Audio(found);
+      letterAudioElement.volume = 0.85;
     }
-  );
+  });
 
   function openLetter() {
     letterOverlay.classList.add("visible");
@@ -534,7 +524,6 @@
     }
   });
 
-  // Descubre automáticamente qué imágenes existen en assets/img1..img20
   function checkImageExists(url) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -546,7 +535,7 @@
 
   async function discoverFolderImages() {
     if (Array.isArray(CONFIG_FIELDS.fotos) && CONFIG_FIELDS.fotos.length > 0) {
-      return CONFIG_FIELDS.fotos.filter(Boolean);
+      return CONFIG_FIELDS.fotos.filter(Boolean).slice(0, MAX_AUTO_IMAGES);
     }
 
     const candidates = [];
@@ -557,15 +546,18 @@
     }
 
     const results = await Promise.all(candidates.map(checkImageExists));
-    // Conserva solo una extensión por número imgN para no duplicar la misma foto
     const bySlot = new Map();
     results.filter(Boolean).forEach((url) => {
       const match = url.match(/img(\d+)\.[^.]+$/i);
-      const key = match ? match[1] : url;
-      if (!bySlot.has(key)) bySlot.set(key, url);
+      const slot = match ? Number(match[1]) : 9999;
+      if (slot <= MAX_AUTO_IMAGES && !bySlot.has(slot)) {
+        bySlot.set(slot, url);
+      }
     });
 
-    return Array.from(bySlot.values());
+    return Array.from(bySlot.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map((entry) => entry[1]);
   }
 
   window.__discoveredPhotosPromise = discoverFolderImages();
@@ -599,8 +591,8 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, vp0.w / Math.max(1, vp0.h), 0.1, 5000);
 
-    let targetDist = 400;
-    let currentDist = 400;
+    let targetDist = 420;
+    let currentDist = 420;
     let rotX = 0.2;
     let rotY = 0;
 
@@ -742,8 +734,8 @@
     const spiral = new THREE.Points(spiralGeom, spiralMat);
     scene.add(spiral);
 
-    const DUST_INNER_R = isMobile ? 170 : 150;
-    const DUST_OUTER_R = isMobile ? 430 : 380;
+    const DUST_INNER_R = isMobile ? 175 : 155;
+    const DUST_OUTER_R = isMobile ? 450 : 410;
     const dustPoints = [];
     const DUST_COUNT = isMobile ? 7000 : 14000;
     for (let i = 0; i < DUST_COUNT; i++) {
@@ -919,16 +911,15 @@
     const photoLoader = new THREE.TextureLoader();
     const photoGroup = new THREE.Group();
     scene.add(photoGroup);
-    const photoBaseSize = isMobile ? 75 : 46;
 
-    function addPhotoSprite(tex, phi, theta, r, speed) {
+    function addPhotoSprite(tex, phi, theta, r, speed, baseSize) {
       const iw = (tex.image && tex.image.width) || 320;
       const ih = (tex.image && tex.image.height) || 380;
       const ratio = iw / ih;
-      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.94 });
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.95 });
       const sp = new THREE.Sprite(mat);
-      if (ratio >= 1) sp.scale.set(photoBaseSize, photoBaseSize / ratio, 1);
-      else sp.scale.set(photoBaseSize * ratio, photoBaseSize, 1);
+      if (ratio >= 1) sp.scale.set(baseSize, baseSize / ratio, 1);
+      else sp.scale.set(baseSize * ratio, baseSize, 1);
       sp.position.set(
         r * Math.sin(phi) * Math.cos(theta),
         r * Math.cos(phi),
@@ -938,32 +929,50 @@
       photoGroup.add(sp);
     }
 
+    // Distribución esférica uniforme (Fibonacci) para que todas las fotos queden repartidas
+    function fibonacciSphereCoords(index, total) {
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const yNorm = 1 - ((index + 0.5) / Math.max(1, total)) * 2;
+      const phi = Math.acos(Math.max(-1, Math.min(1, yNorm)));
+      const theta = goldenAngle * index;
+      const layerFraction = (index % 3) / 2; // 3 capas radiales suaves
+      const radius = DUST_INNER_R + 20 + layerFraction * (DUST_OUTER_R - DUST_INNER_R - 45);
+      return { phi, theta, radius };
+    }
+
     window.__discoveredPhotosPromise.then((foundPhotos) => {
-      const photoSources = (Array.isArray(foundPhotos) && foundPhotos.length > 0)
-        ? foundPhotos
+      const hasCustomPhotos = Array.isArray(foundPhotos) && foundPhotos.length > 0;
+      const photoSources = hasCustomPhotos
+        ? foundPhotos.slice(0, MAX_AUTO_IMAGES)
         : ["__FALLBACK_0__", "__FALLBACK_1__", "__FALLBACK_2__"];
 
-      const TARGET_PHOTO_COUNT = isMobile ? 15 : 24;
+      const minTarget = isMobile ? 15 : 24;
+      const totalInstances = hasCustomPhotos
+        ? Math.max(minTarget, photoSources.length)
+        : minTarget;
+
+      const densityFactor = totalInstances > 20 ? 0.82 : 1;
+      const photoBaseSize = (isMobile ? 68 : 44) * densityFactor;
+
       const PHOTO_INSTANCES = [];
-      while (PHOTO_INSTANCES.length < TARGET_PHOTO_COUNT) PHOTO_INSTANCES.push(...photoSources);
-      if (photoSources.length <= TARGET_PHOTO_COUNT) PHOTO_INSTANCES.length = TARGET_PHOTO_COUNT;
+      for (let i = 0; i < totalInstances; i++) {
+        PHOTO_INSTANCES.push(photoSources[i % photoSources.length]);
+      }
 
       PHOTO_INSTANCES.forEach((path, idx) => {
-        const phi = Math.acos(2 * Math.random() - 1);
-        const theta = Math.random() * Math.PI * 2;
-        const r = DUST_INNER_R + Math.random() * (DUST_OUTER_R - DUST_INNER_R - 30);
-        const speed = 0.0007 + Math.random() * 0.0009;
+        const { phi, theta, radius } = fibonacciSphereCoords(idx, totalInstances);
+        const speed = 0.00065 + (idx % 5) * 0.00018;
 
         if (path.startsWith("__FALLBACK_")) {
-          addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, r, speed);
+          addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, radius, speed, photoBaseSize);
           return;
         }
 
         photoLoader.load(
           path,
-          (tex) => addPhotoSprite(tex, phi, theta, r, speed),
+          (tex) => addPhotoSprite(tex, phi, theta, radius, speed, photoBaseSize),
           undefined,
-          () => addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, r, speed)
+          () => addPhotoSprite(makeFallbackPhotoTexture(idx), phi, theta, radius, speed, photoBaseSize)
         );
       });
     });
@@ -1030,7 +1039,7 @@
 
     window.addEventListener("wheel", (e) => {
       targetDist += e.deltaY * 0.25;
-      targetDist = Math.max(180, Math.min(1100, targetDist));
+      targetDist = Math.max(180, Math.min(1250, targetDist));
     }, { passive: true });
 
     let pinchDist = null;
@@ -1053,7 +1062,7 @@
         if (pinchDist !== null) {
           const delta = pinchDist - newDist;
           targetDist += delta * 0.85;
-          targetDist = Math.max(180, Math.min(1100, targetDist));
+          targetDist = Math.max(180, Math.min(1250, targetDist));
         }
         pinchDist = newDist;
       } else if (pinchDist !== null) {
